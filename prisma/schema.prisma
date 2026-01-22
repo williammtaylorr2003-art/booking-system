@@ -1,0 +1,144 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                  String   @id @default(uuid())
+  email               String   @unique
+  passwordHash        String
+  name                String
+  role                String   @default("MANAGER") // OWNER or MANAGER
+  assignedLocationIds String?  // JSON array for MANAGER role
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  bookingsCreated Booking[]   @relation("CreatedBookings")
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+model Location {
+  id        String   @id @default(uuid())
+  name      String
+  address   String
+  suburb    String
+  phone     String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings     Booking[]
+  calls        Call[]
+  availability Availability[]
+
+  @@map("locations")
+}
+
+model Staff {
+  id                  String   @id @default(uuid())
+  name                String
+  phone               String?
+  email               String?
+  active              Boolean  @default(true)
+  notes               String?
+  hourlyRate          Float?
+  assignedLocationIds String   // JSON array of location IDs
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  bookings     Booking[]
+  availability Availability[]
+
+  @@map("staff")
+}
+
+model Availability {
+  id          String   @id @default(uuid())
+  staffId     String
+  locationId  String
+  dayOfWeek   Int      // 0 = Sunday, 6 = Saturday
+  startTime   String   // HH:MM format
+  endTime     String   // HH:MM format
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  staff    Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@map("availability")
+}
+
+model Booking {
+  id              String   @id @default(uuid())
+  reference       String   @unique
+  locationId      String
+  staffId         String
+  customerName    String
+  customerPhone   String
+  startTime       DateTime
+  endTime         DateTime
+  durationMinutes Int
+  status          String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED, COMPLETED, NO_SHOW
+  price           Float?
+  notes           String?
+  createdByUserId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  location  Location @relation(fields: [locationId], references: [id])
+  staff     Staff    @relation(fields: [staffId], references: [id])
+  createdBy User     @relation("CreatedBookings", fields: [createdByUserId], references: [id])
+  calls     Call[]
+
+  @@index([locationId])
+  @@index([staffId])
+  @@index([startTime])
+  @@index([status])
+  @@map("bookings")
+}
+
+model Call {
+  id              String   @id @default(uuid())
+  locationId      String?
+  callerPhone     String
+  callTime        DateTime
+  durationSeconds Int?
+  transcript      String?
+  aiSummary       String?
+  outcome         String?  // BOOKING_CREATED, NO_ANSWER, TIME_WASTER, INQUIRY, COMPLAINT, RESCHEDULE
+  tags            String?  // JSON array
+  linkedBookingId String?
+  createdAt       DateTime @default(now())
+
+  location      Location? @relation(fields: [locationId], references: [id])
+  linkedBooking Booking?  @relation(fields: [linkedBookingId], references: [id])
+
+  @@index([callTime])
+  @@index([outcome])
+  @@map("calls")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String
+  action     String
+  entityType String
+  entityId   String
+  changes    String?  // JSON
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
