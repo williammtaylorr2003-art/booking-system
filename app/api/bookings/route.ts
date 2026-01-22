@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { auth } from '@/lib/auth';
 
 // Generate unique booking reference
 function generateReference() {
@@ -10,7 +9,7 @@ function generateReference() {
     return `BK-${dateStr}-${random}`;
 }
 
-//GET - Search bookings by phone or name
+// GET - Search bookings by phone or name
 export async function GET(request: NextRequest) {
     try {
         const { searchParams } = new URL(request.url);
@@ -55,7 +54,6 @@ export async function GET(request: NextRequest) {
 // POST - Create new booking
 export async function POST(request: NextRequest) {
     try {
-        const session = await auth();
         const body = await request.json();
 
         const {
@@ -109,10 +107,28 @@ export async function POST(request: NextRequest) {
                 {
                     success: false,
                     error: 'Time slot conflict - staff already booked',
-                    conflicts: conflicts.map((c) => c.reference),
+                    conflicts: conflicts.map((c: any) => c.reference),
                 },
                 { status: 409 }
             );
+        }
+
+        // Get or create system user for Vapi API bookings
+        let systemUser = await prisma.user.findFirst({
+            where: { email: 'system@hqcrm.com' },
+        });
+
+        if (!systemUser) {
+            const bcrypt = require('bcryptjs');
+            const hash = await bcrypt.hash('system', 10);
+            systemUser = await prisma.user.create({
+                data: {
+                    email: 'system@hqcrm.com',
+                    passwordHash: hash,
+                    name: 'System (Vapi API)',
+                    role: 'OWNER',
+                },
+            });
         }
 
         // Create booking
@@ -129,7 +145,7 @@ export async function POST(request: NextRequest) {
                 status: 'PENDING',
                 price: price || null,
                 notes: notes || null,
-                createdByUserId: session?.user?.id || 'system',
+                createdByUserId: systemUser.id,
             },
             include: {
                 location: true,
@@ -138,17 +154,15 @@ export async function POST(request: NextRequest) {
         });
 
         // Create audit log
-        if (session?.user?.id) {
-            await prisma.auditLog.create({
-                data: {
-                    userId: session.user.id as string,
-                    action: 'CREATED_BOOKING',
-                    entityType: 'booking',
-                    entityId: booking.id,
-                    changes: JSON.stringify({ booking }),
-                },
-            });
-        }
+        await prisma.auditLog.create({
+            data: {
+                userId: systemUser.id,
+                action: 'CREATED_BOOKING',
+                entityType: 'booking',
+                entityId: booking.id,
+                changes: JSON.stringify({ booking }),
+            },
+        });
 
         return NextResponse.json({ success: true, booking, reference });
     } catch (error) {
