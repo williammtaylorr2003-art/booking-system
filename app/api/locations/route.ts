@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
-export async function GET() {
+async function getLocations() {
     try {
         const locations = await prisma.location.findMany({
             where: { active: true },
@@ -23,4 +23,14 @@ export async function GET() {
             { status: 500 }
         );
     }
+}
+
+// Support GET for browser/testing
+export async function GET() {
+    return getLocations();
+}
+
+// Support POST for Vapi function calling
+export async function POST() {
+    return getLocations();
 }
