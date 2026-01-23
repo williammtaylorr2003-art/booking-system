@@ -15,13 +15,14 @@ export async function OPTIONS() {
 
 export async function GET(
     request: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const { searchParams } = new URL(request.url);
         const period = searchParams.get('period') || 'all'; // 'all', 'month', 'week'
 
-        const locationId = params.id;
+        const resolvedParams = await params;
+        const locationId = resolvedParams.id;
 
         // Calculate date range based on period
         const now = new Date();
