@@ -33,15 +33,39 @@ async function getAvailability(locationId: string) {
             })),
         }));
 
-        return NextResponse.json({ success: true, availability });
+        const response = NextResponse.json({ success: true, availability });
+
+        // Add CORS headers
+        response.headers.set('Access-Control-Allow-Origin', '*');
+        response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+        return response;
     } catch (error) {
         console.error('Get availability error:', error);
-        return NextResponse.json(
+        const errorResponse = NextResponse.json(
             { success: false, error: 'Failed to fetch availability' },
             { status: 500 }
         );
+
+        // Add CORS headers to error responses too
+        errorResponse.headers.set('Access-Control-Allow-Origin', '*');
+        errorResponse.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        errorResponse.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+        return errorResponse;
     }
 }
+
+// Handle OPTIONS preflight requests
+export async function OPTIONS() {
+    const response = new NextResponse(null, { status: 204 });
+    response.headers.set('Access-Control-Allow-Origin', '*');
+    response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    return response;
+}
+
 
 // GET - for browser/testing (reads from query params)
 export async function GET(request: NextRequest) {
