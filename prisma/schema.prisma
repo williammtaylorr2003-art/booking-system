@@ -107,6 +107,8 @@ model Booking {
 
 model Call {
   id              String   @id @default(uuid())
+  vapiCallId      String?  @unique // Vapi's unique call ID for linking to dashboard
+  vapiCost        Float?              // Call cost in USD from Vapi
   locationId      String?
   callerPhone     String
   callTime        DateTime
@@ -123,6 +125,7 @@ model Call {
 
   @@index([callTime])
   @@index([outcome])
+  @@index([vapiCallId]) // Index for fast Vapi call lookups
   @@map("calls")
 }
 

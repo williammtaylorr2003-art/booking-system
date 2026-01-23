@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
+import { useState, useEffect } from 'react';
 
 const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: '📊' },
@@ -10,11 +11,37 @@ const navigation = [
     { name: 'Bookings', href: '/bookings', icon: '📝' },
     { name: 'Staff', href: '/staff', icon: '👥' },
     { name: 'Calls', href: '/calls', icon: '📞' },
-    { name: 'Locations', href: '/locations', icon: '📍' },
 ];
+
+interface Location {
+    id: string;
+    name: string;
+    suburb: string;
+}
 
 export default function Sidebar() {
     const pathname = usePathname();
+    const [locationsOpen, setLocationsOpen] = useState(false);
+    const [locations, setLocations] = useState<Location[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchLocations();
+    }, []);
+
+    const fetchLocations = async () => {
+        try {
+            const res = await fetch('/api/locations');
+            const data = await res.json();
+            if (data.success) {
+                setLocations(data.locations);
+            }
+        } catch (error) {
+            console.error('Error fetching locations:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     return (
         <div className="sidebar">
@@ -39,6 +66,48 @@ export default function Sidebar() {
                         </Link>
                     );
                 })}
+
+                {/* Locations Dropdown */}
+                <div>
+                    <button
+                        onClick={() => setLocationsOpen(!locationsOpen)}
+                        className="sidebar-link w-full text-left flex items-center justify-between"
+                    >
+                        <span>
+                            <span className="mr-3">📍</span>
+                            Locations
+                        </span>
+                        <span className="text-xs transition-transform" style={{
+                            transform: locationsOpen ? 'rotate(90deg)' : 'rotate(0deg)'
+                        }}>
+                            ▶
+                        </span>
+                    </button>
+
+                    {locationsOpen && (
+                        <div className="ml-6 mt-1 space-y-1">
+                            {loading ? (
+                                <div className="text-xs text-gray-500 px-4 py-2">Loading...</div>
+                            ) : (
+                                locations.map((location) => {
+                                    const isActive = pathname === `/locations/${location.id}`;
+                                    return (
+                                        <Link
+                                            key={location.id}
+                                            href={`/locations/${location.id}`}
+                                            className={`block text-sm px-4 py-2 rounded transition-colors ${isActive
+                                                    ? 'bg-purple-600/20 text-purple-400'
+                                                    : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                                }`}
+                                        >
+                                            {location.name}
+                                        </Link>
+                                    );
+                                })
+                            )}
+                        </div>
+                    )}
+                </div>
             </nav>
 
             <div className="absolute bottom-8 left-0 right-0 px-6">

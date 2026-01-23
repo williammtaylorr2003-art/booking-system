@@ -15,12 +15,19 @@ async function getLocations() {
             orderBy: { name: 'asc' },
         });
 
-        const response = NextResponse.json({ success: true, locations });
+        const response = NextResponse.json({
+            success: true,
+            locations,
+            // AI-friendly summary
+            count: locations.length,
+            suburbs: locations.map((l: typeof locations[0]) => l.suburb),
+            summary: `We have ${locations.length} locations across Sydney: ${locations.map((l: typeof locations[0]) => l.suburb).join(', ')}.`,
+        });
 
         // Add CORS headers to allow Vapi to access this endpoint
         response.headers.set('Access-Control-Allow-Origin', '*');
         response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-        response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
 
         return response;
     } catch (error) {
@@ -33,7 +40,7 @@ async function getLocations() {
         // Add CORS headers to error responses too
         errorResponse.headers.set('Access-Control-Allow-Origin', '*');
         errorResponse.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-        errorResponse.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        errorResponse.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
 
         return errorResponse;
     }
@@ -44,7 +51,7 @@ export async function OPTIONS() {
     const response = new NextResponse(null, { status: 204 });
     response.headers.set('Access-Control-Allow-Origin', '*');
     response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
     return response;
 }
 

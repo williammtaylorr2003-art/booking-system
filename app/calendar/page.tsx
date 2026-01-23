@@ -1,47 +1,35 @@
-'use client';
+import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import CalendarView from './CalendarView';
 
-import Sidebar from '@/components/Sidebar';
-import { useState } from 'react';
+export default async function CalendarPage() {
+    const session = await auth();
+    if (!session) return null;
 
-export default function CalendarPage() {
-    const [view, setView] = useState<'month' | 'week' | 'day'>('week');
+    // Fetch all locations for the filter
+    const locations = await prisma.location.findMany({
+        where: { active: true },
+        orderBy: { name: 'asc' },
+    });
 
-    return (
-        <div className="flex">
-            <Sidebar />
+    // Fetch upcoming bookings (next 30 days)
+    const now = new Date();
+    const thirtyDaysLater = new Date();
+    thirtyDaysLater.setDate(now.getDate() + 30);
 
-            <main className="flex-1 ml-[260px] p-8">
-                <div className="fade-in">
-                    <div className="flex justify-between items-center mb-8">
-                        <div>
-                            <h1 className="text-3xl font-bold">Calendar</h1>
-                            <p className="text-gray-400 mt-1">Visual booking schedule</p>
-                        </div>
-                        <div className="flex gap-2">
-                            {(['month', 'week', 'day'] as const).map((v) => (
-                                <button
-                                    key={v}
-                                    onClick={() => setView(v)}
-                                    className={view === v ? 'btn-primary' : 'btn-secondary'}
-                                >
-                                    {v.charAt(0).toUpperCase() + v.slice(1)}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+    const bookings = await prisma.booking.findMany({
+        where: {
+            startTime: {
+                gte: now,
+                lte: thirtyDaysLater,
+            },
+        },
+        include: {
+            location: true,
+            staff: true,
+        },
+        orderBy: { startTime: 'asc' },
+    });
 
-                    <div className="card">
-                        <div className="text-center py-20">
-                            <p className="text-gray-400 text-lg">
-                                Calendar view with drag-drop functionality
-                            </p>
-                            <p className="text-gray-500 text-sm mt-2">
-                                FullCalendar integration coming next
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </main>
-        </div>
-    );
+    return <CalendarView locations={locations} initialBookings={bookings} />;
 }
