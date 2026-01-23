@@ -1,6 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+// Add CORS headers to response
+function addCORSHeaders(response: NextResponse) {
+    response.headers.set('Access-Control-Allow-Origin', '*');
+    response.headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    return response;
+}
+
+// Handle OPTIONS preflight
+export async function OPTIONS() {
+    return addCORSHeaders(new NextResponse(null, { status: 204 }));
+}
+
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
@@ -16,10 +29,10 @@ export async function POST(request: NextRequest) {
         } = body;
 
         if (!callerPhone) {
-            return NextResponse.json(
+            return addCORSHeaders(NextResponse.json(
                 { success: false, error: 'callerPhone is required' },
                 { status: 400 }
-            );
+            ));
         }
 
         const call = await prisma.call.create({
@@ -35,12 +48,12 @@ export async function POST(request: NextRequest) {
             },
         });
 
-        return NextResponse.json({ success: true, call });
+        return addCORSHeaders(NextResponse.json({ success: true, call }));
     } catch (error) {
         console.error('Log call error:', error);
-        return NextResponse.json(
+        return addCORSHeaders(NextResponse.json(
             { success: false, error: 'Failed to log call' },
             { status: 500 }
-        );
+        ));
     }
 }

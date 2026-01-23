@@ -1,12 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+// Add CORS headers to response
+function addCORSHeaders(response: NextResponse) {
+    response.headers.set('Access-Control-Allow-Origin', '*');
+    response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    return response;
+}
+
 // Generate unique booking reference
 function generateReference() {
     const date = new Date();
     const dateStr = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
     const random = Math.random().toString(36).substring(2, 6).toUpperCase();
     return `BK-${dateStr}-${random}`;
+}
+
+// Handle OPTIONS preflight
+export async function OPTIONS() {
+    return addCORSHeaders(new NextResponse(null, { status: 204 }));
 }
 
 // GET - Search bookings by phone or name
@@ -17,10 +30,10 @@ export async function GET(request: NextRequest) {
         const name = searchParams.get('name');
 
         if (!phone && !name) {
-            return NextResponse.json(
+            return addCORSHeaders(NextResponse.json(
                 { success: false, error: 'phone or name parameter required' },
                 { status: 400 }
-            );
+            ));
         }
 
         const where: any = {};
@@ -41,13 +54,14 @@ export async function GET(request: NextRequest) {
             take: 10,
         });
 
-        return NextResponse.json({ success: true, bookings });
+        return addCORSHeaders(NextResponse.json({ success: true, bookings }));
     } catch (error) {
         console.error('Search bookings error:', error);
-        return NextResponse.json(
+        return addCORSHeaders(NextResponse.json(
             { success: false, error: 'Failed to search bookings' },
             { status: 500 }
-        );
+        ));
+
     }
 }
 
@@ -69,10 +83,10 @@ export async function POST(request: NextRequest) {
 
         // Validate required fields
         if (!locationId || !staffId || !customerName || !customerPhone || !startTime || !durationMinutes) {
-            return NextResponse.json(
+            return addCORSHeaders(NextResponse.json(
                 { success: false, error: 'Missing required fields' },
                 { status: 400 }
-            );
+            ));
         }
 
         // Generate booking reference
@@ -103,14 +117,14 @@ export async function POST(request: NextRequest) {
         });
 
         if (conflicts.length > 0) {
-            return NextResponse.json(
+            return addCORSHeaders(NextResponse.json(
                 {
                     success: false,
                     error: 'Time slot conflict - staff already booked',
                     conflicts: conflicts.map((c: any) => c.reference),
                 },
                 { status: 409 }
-            );
+            ));
         }
 
         // Get or create system user for Vapi API bookings
@@ -164,12 +178,12 @@ export async function POST(request: NextRequest) {
             },
         });
 
-        return NextResponse.json({ success: true, booking, reference });
+        return addCORSHeaders(NextResponse.json({ success: true, booking, reference }));
     } catch (error) {
         console.error('Create booking error:', error);
-        return NextResponse.json(
+        return addCORSHeaders(NextResponse.json(
             { success: false, error: 'Failed to create booking' },
             { status: 500 }
-        );
+        ));
     }
 }
