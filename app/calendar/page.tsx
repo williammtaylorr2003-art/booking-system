@@ -31,5 +31,5 @@ export default async function CalendarPage() {
         orderBy: { startTime: 'asc' },
     });
 
-    return <CalendarView locations={locations} initialBookings={bookings} />;
+    return <CalendarView locations={locations} initialBookings={bookings as any} />;
 }
